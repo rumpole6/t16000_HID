@@ -7,9 +7,9 @@
     </meta>
 
     <addon>
-        <identifier type="string">com.rumpole6.bootuptweaks</identifier>
+        <identifier type="string">com.rumpole6.t16000HID</identifier>
         <version>1.0.0</version>
-        <name>My Bootup Tweaks</name>
+        <name>T16000HID</name>
         <description>Applies custom configurations and tweaks to aircraft on startup.</description>
         <author>Rumpole6</author>
         

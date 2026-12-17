@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PropertyList>
+
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+
+    <addon>
+        <identifier type="string">com.rumpole6.bootuptweaks</identifier>
+        <version>1.0.0</version>
+        <name>My Bootup Tweaks</name>
+        <description>Applies custom configurations and tweaks to aircraft on startup.</description>
+        <author>Rumpole6</author>
+        
+        <min-fg-version>2020.3.0</min-fg-version>
+        <max-fg-version>2030.1.0</max-fg-version>
+        
+        <config-file>addon-config.xml</config-file>
+    </addon>
+
+</PropertyList>

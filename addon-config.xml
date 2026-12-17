@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PropertyList>
+    <addon>
+        <name>My Bootup Tweaks</name>
+        <version>1.0.0</version>
+    </addon>
+    <!-- Following section is for options that MUST run at bootup and can't be covered -->
+    <!-- in a drop in nasal script -->
+    
+    
+</PropertyList>

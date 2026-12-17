@@ -1,0 +1,245 @@
+<?xml version="1.0"?>
+<PropertyList>
+  <name>Thrustmaster T.16000M</name>
+ <vendor-id>0x044f</vendor-id>
+  <device-id>0xb10a</device-id>
+  <debug-events type="bool">true</debug-events>
+ 
+   <!-- Aileron (abs-x-translate: 0..16383 with tight 80-tick deadband and 1.0 linear curve) -->
+   <!-- Aileron (abs-x-translate: Asymmetric Left/Right Tuning) -->
+  <event>
+    <name>abs-x-translate</name>
+    <desc>Aileron</desc>
+    <binding>
+      <command>nasal</command>
+      <script>
+       # --- TUNING VARIABLES ---
+        var deadband    = 0.01;  # Normalized center null zone (~80 ticks out of 8191.5)
+        var left_curve  = 0.85;  # Left roll curve
+        var left_gain   = 1.15;  # Left roll gain
+        var right_curve = 1.50;  # smooth around center
+        var right_gain  = 1.0;  # sufficient roll authority so leveling right takes less throw
+        # ------------------------
+
+        var s = cmdarg().getNode("setting").getValue();
+        # On next, s is -1.0..+1.0; on stable, s is 0..16383
+        var raw_norm = (math.abs(s) &lt;= 1.001) ? s : ((s - 8191.5) / 8191.5);
+        var abs_d = math.abs(raw_norm);
+
+        if (abs_d &lt;= deadband) {
+            setprop("/controls/flight/aileron", 0.0);
+        } else {
+            # Rescale past deadband to positive 0.0..1.0 before math.pow()
+            var scaled = (abs_d - deadband) / (1.0 - deadband);
+            if (scaled &gt; 1.0) scaled = 1.0;
+
+            var out = 0.0;
+            if (raw_norm &gt;= 0) {
+                out = math.pow(scaled, right_curve) * right_gain;
+            } else {
+                out = -math.pow(scaled, left_curve) * left_gain;
+            }
+            setprop("/controls/flight/aileron", math.clamp(out, -1.0, 1.0));
+        } 
+      </script>
+    </binding>
+  </event>
+
+<!-- Elevator (abs-y-translate: 0..16383 -> +1.0..-1.0 inverted, with deadband and 1.7 curve) -->
+  <event>
+    <name>abs-y-translate</name>
+    <desc>Elevator</desc>
+    <binding>
+      <command>nasal</command>
+  <script>
+        
+        var deadband = 0.008;
+        var CURVE = 1.35;
+        var s = cmdarg().getNode("setting").getValue();
+        # On next, s is -1.0..+1.0; on stable, s is 0..16383
+        var raw_norm = (math.abs(s) &lt;= 1.001) ? s : ((s - 8191.5) / 8191.5);
+        var abs_d = math.abs(raw_norm);
+        
+
+        if (abs_d &lt;= deadband) {
+            setprop("/controls/flight/elevator", 0.0);
+        } else {
+            # Rescale past deadband to positive 0.0..1.0 before math.pow()
+            var scaled = (abs_d - deadband) / (1.0 - deadband);
+            if (scaled &gt; 1.0) scaled = 1.0; 
+            var sign= -1;
+            if(raw_norm &gt;= 0){
+              sign = -1;
+            } else {
+              sign = 1;
+            }
+            setprop("/controls/flight/elevator", sign * math.pow(abs_d, CURVE));
+        }
+      </script>
+    </binding>
+  </event>
+    <!-- abs-slider: Rudder on 2024.1 (stable), Throttle on next -->
+  <event>
+    <name>abs-slider</name>
+    <desc>Slider (Rudder on 2024.1 / Throttle on next)</desc>
+    <binding>
+      <command>nasal</command>
+      <script>
+       var s = cmdarg().getNode("setting").getValue();
+        if (math.abs(s) &lt;= 1.001) {
+            # NEXT: abs-slider is Base Throttle (-1.0 = full, +1.0 = idle)
+            var throttle = (1.0 - s) * 0.5;
+            setprop("/controls/engines/engine/throttle", math.clamp(throttle, 0.0, 1.0));
+            setprop("/controls/engines/current-engine/throttle", math.clamp(throttle, 0.0, 1.0));
+        } else {
+            # STABLE: abs-slider is Stick Twist (0..255)
+            my_bootup_module.update_rudder(int(s + 0.5));
+        } 
+        
+      </script>
+    </binding>
+  </event>
+
+  <!-- abs-z-rotate: Throttle on 2024.1 (stable), Rudder on next -->
+  <event>
+    <name>abs-z-rotate</name>
+    <desc>Z-Rotate (Throttle on 2024.1 / Rudder on next)</desc>
+    <binding>
+      <command>nasal</command>
+      <script>
+      var s = cmdarg().getNode("setting").getValue();
+        if (math.abs(s) &lt;= 1.001) {
+            # NEXT: abs-z-rotate is Stick Twist (-1.0..+1.0 -> 0..255)
+            var raw_int = int(((s + 1.0) * 127.5) + 0.5);
+            my_bootup_module.update_rudder(raw_int);
+        } else {
+            # STABLE: abs-z-rotate is Base Throttle (0..255)
+            var throttle = 1.0 - (s / 255.0);
+            setprop("/controls/engines/engine/throttle", math.clamp(throttle, 0.0, 1.0));
+            setprop("/controls/engines/current-engine/throttle", math.clamp(throttle, 0.0, 1.0));
+        }
+      </script>
+    </binding>
+  </event>
+  <event>
+    <name>abs-hat</name>
+    <desc>Cockpit Viewer (Stable 2024.1 Fallback)</desc>
+    <binding>
+      <command>nasal</command>
+      <script>my_bootup_module.update_hat(cmdarg().getNode("setting").getValue());</script>
+    </binding>
+  </event>
+
+   <event>
+    <name>abs-hat-x</name>
+    <desc>Cockpit Pan Horizontal</desc>
+    <binding>
+      <command>nasal</command>
+      <script>my_bootup_module.update_hat_x(cmdarg().getNode("setting").getValue());</script>
+    </binding>
+  </event>
+
+  <event>
+    <name>abs-hat-y</name>
+    <desc>Cockpit Pan Vertical</desc>
+    <binding>
+      <command>nasal</command>
+      <script>my_bootup_module.update_hat_y(cmdarg().getNode("setting").getValue());</script>
+    </binding>
+  </event>
+
+
+  <!-- Button section-->
+   <!-- Parking Brake Toggle (Press once to set, press again to release) -->
+  <event>
+    <name>button-1</name>
+    <desc>Toggle Parking Brake</desc>
+    <repeatable type="bool">false</repeatable>
+    <binding>
+      <command>nasal</command>
+      <script>
+        var current = getprop("/controls/gear/brake-parking") or 0.0;
+        var next_state = (current &gt; 0.5) ? 0.0 : 1.0;
+        setprop("/controls/gear/brake-parking", next_state);
+        gui.popupTip(next_state &gt; 0.5 ? "Parking Brake ON" : "Parking Brake OFF");
+      </script>
+    </binding>
+  </event>
+  <!-- Not defining button two, because its for firing weapons which don't
+   exist on the c172p -->
+   <!-- View Cycle Backwards (Left Top Thumb Button / old button 2) -->
+  <event>
+    <name>button-3</name>
+    <desc>View Cycle Backwards</desc>
+    <repeatable type="bool">false</repeatable>
+    <binding>
+      <command>nasal</command>
+      <script>
+        view.stepView(-1);
+      </script>
+    </binding>
+  </event>
+
+  <!-- View Cycle Forwards (Right Top Thumb Button / old button 3) -->
+  <event>
+    <name>button-4</name>
+    <desc>View Cycle Forwards</desc>
+    <repeatable type="bool">false</repeatable>
+    <binding>
+      <command>nasal</command>
+      <script>
+        view.stepView(1);
+      </script>
+    </binding>
+  </event>
+  <!-- Elevator Trim Nose Up (Base Button 5) -->
+  <event>
+    <name>button-5</name>
+    <desc>Elevator Trim Nose Up</desc>
+    <repeatable type="bool">true</repeatable>
+    <binding>
+      <command>nasal</command>
+      <script>
+        controls.elevatorTrim(-1);
+      </script>
+    </binding>
+  </event>
+
+  <!-- Elevator Trim Nose Down (Base Button 10) -->
+  <event>
+    <name>button-10</name>
+    <desc>Elevator Trim Nose Down</desc>
+    <repeatable type="bool">true</repeatable>
+    <binding>
+      <command>nasal</command>
+      <script>
+        controls.elevatorTrim(1);
+      </script>
+    </binding>
+  </event>
+  <!-- Rudder Trim Right (Base Button 6) -->
+  <event>
+    <name>button-6</name>
+    <desc>Rudder Trim Right</desc>
+    <repeatable type="bool">true</repeatable>
+    <binding>
+      <command>nasal</command>
+      <script>
+        controls.rudderTrim(1);
+      </script>
+    </binding>
+  </event>
+
+  <!-- Rudder Trim Left (Base Button 11) -->
+  <event>
+    <name>button-11</name>
+    <desc>Rudder Trim Left</desc>
+    <repeatable type="bool">true</repeatable>
+    <binding>
+      <command>nasal</command>
+      <script>
+        controls.rudderTrim(-1);
+      </script>
+    </binding>
+  </event>
+</PropertyList>
